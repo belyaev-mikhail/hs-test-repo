@@ -24,7 +24,21 @@ test-suite sample-tests
     Part4.Tasks Part4.Tests
     Part5.Tasks Part5.Tests
     Part6.Tasks Part6.Tests
-    Part7.Parser Part7.Lang Part7.Tests
+    Part7.Parser
+    Part7.Stateful
+    Part7.Syntax.AST
+    Part7.Syntax.Lexical
+    Part7.Syntax.Strings
+    Part7.Syntax.Numbers
+    Part7.Syntax.DateTime
+    Part7.Syntax.Keys
+    Part7.Syntax.Values
+    Part7.Syntax
+    Part7.Lang.DateTime
+    Part7.Lang.Decode
+    Part7.Lang.Resolve
+    Part7.Lang
+    Part7.Tests Part7.TomlCases
     Lambdas
   build-depends:
     base,
@@ -32,11 +46,15 @@ test-suite sample-tests
     tasty,
     tasty-hunit,
     tasty-quickcheck,
+    parsec,
     tasty-discover,
     tasty-html,
     aeson,
+    text,
+    toml-parser >= 2.0.2.0 && < 2.1,
     stm,
     mtl,
+    time,
     containers,
     directory,
     filepath,
