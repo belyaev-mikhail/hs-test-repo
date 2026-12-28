@@ -30,15 +30,24 @@ class Matrix mx where
 --  * числа (считается матрицей 1x1)
 --  * списка списков чисел
 --  * типа SparseMatrix, представленного выше
+validCoord :: (Matrix m) => m -> Coord -> Bool
+validCoord mx (j, i) = j >= 0 && j < w && i >= 0 && i < h
+  where
+    (w, h) = sizeMx mx
+
 instance Matrix Int where
   sizeMx :: Int -> Coord
   sizeMx _ = (1, 1)
   zeroMx :: Coord -> Int
   zeroMx _ = 0
   setMx :: Int -> Coord -> Int -> Int
-  setMx mx _ x = x
+  setMx mx coord x
+    | not (validCoord mx coord) = error "index out of bounds"
+    | otherwise = x
   getMx :: Int -> Coord -> Int
-  getMx mx _ = mx
+  getMx mx coord
+    | not (validCoord mx coord) = error "index out of bounds"
+    | otherwise = mx
 
 instance Matrix [[Int]] where
   sizeMx :: [[Int]] -> Coord
@@ -46,9 +55,13 @@ instance Matrix [[Int]] where
   zeroMx :: Coord -> [[Int]]
   zeroMx (w, h) = replicate h $ replicate w 0
   setMx :: [[Int]] -> Coord -> Int -> [[Int]]
-  setMx mx (j, i) x = zipWith (\i' -> zipWith (\j' x' -> if (j', i') == (j, i) then x else x') [0 ..]) [0 ..] mx
+  setMx mx coord x
+    | not (validCoord mx coord) = error "index out of bounds"
+    | otherwise = zipWith (\i' -> zipWith (\j' x' -> if (j', i') == coord then x else x') [0 ..]) [0 ..] mx
   getMx :: [[Int]] -> Coord -> Int
-  getMx mx (j, i) = (mx !! i) !! j
+  getMx mx coord@(j, i)
+    | not (validCoord mx coord) = error "index out of bounds"
+    | otherwise = (mx !! i) !! j
 
 instance Matrix (SparseMatrix Int) where
   sizeMx :: SparseMatrix Int -> Coord
@@ -56,9 +69,13 @@ instance Matrix (SparseMatrix Int) where
   zeroMx :: Coord -> SparseMatrix Int
   zeroMx (w, h) = SparseMatrix {sparseMatrixWidth = w, sparseMatrixHeight = h, sparseMatrixElements = mempty}
   setMx :: SparseMatrix Int -> Coord -> Int -> SparseMatrix Int
-  setMx mx coord x = mx {sparseMatrixElements = Map.insert coord x (sparseMatrixElements mx)}
+  setMx mx coord x
+    | not (validCoord mx coord) = error "index out of bounds"
+    | otherwise = mx {sparseMatrixElements = Map.insert coord x (sparseMatrixElements mx)}
   getMx :: SparseMatrix Int -> Coord -> Int
-  getMx mx coord = Map.findWithDefault 0 coord (sparseMatrixElements mx)
+  getMx mx coord
+    | not (validCoord mx coord) = error "index out of bounds"
+    | otherwise = Map.findWithDefault 0 coord (sparseMatrixElements mx)
 
 -- Реализуйте следующие функции
 -- Единичная матрица
@@ -71,10 +88,12 @@ zero w h = zeroMx (w, h)
 
 -- Перемножение матриц
 multiplyMatrix :: (Matrix m) => m -> m -> m
-multiplyMatrix a b = foldl (\mx coord -> calcSetMult mx coord) baseMx newMxCoords
+multiplyMatrix a b
+  | wa /= hb = error "incompatible matrix sizes"
+  | otherwise = foldl (\mx coord -> calcSetMult mx coord) baseMx newMxCoords
   where
     (wa, ha) = sizeMx a
-    (wb, _) = sizeMx b
+    (wb, hb) = sizeMx b
     baseMx = zero wb ha
     newMxCoords = [(j, i) | i <- [0 .. ha - 1], j <- [0 .. wb - 1]]
     calcSetMult mx (j, i) = setMx mx (j, i) $ sum [getMx a (k, i) * getMx b (j, k) | k <- [0 .. wa - 1]]
@@ -82,6 +101,7 @@ multiplyMatrix a b = foldl (\mx coord -> calcSetMult mx coord) baseMx newMxCoord
 -- Определитель матрицы
 determinant :: (Matrix m) => m -> Int
 determinant mx
+  | w /= h = error "determinant of non-square matrices is not defined"
   | w == 0 = 1
   | w == 1 = getMx mx (0, 0)
   | otherwise =
